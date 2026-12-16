@@ -4,7 +4,7 @@
 ---
 
 ## 1. Ringkasan Eksekutif
-Dokumen ini menjadi panduan kerja (*blueprint*) untuk menyelesaikan dua paket tugas praktikum berbasis dua materi referensi:
+Dokumen ini menjadi panduan kerja (*blueprint*) untuk menyelesaikan dua paket tugas praktikum berbasis dua materi referensi (fokus pada **source code, notebook eksekusi, data CSV, dan grafik PNG**, **tanpa membuat file laporan akhir**):
 1. **Workflow 1 (`HPC/`):** Mengacu pada `meeting_14_hpc_dan_paralelisasi_lengkap.md` (33 Halaman — Latihan Praktikum Hal. 30 & Tugas Proyek Mini Hal. 31).
 2. **Workflow 2 (`StudyCase/`):** Mengacu pada `studi_kasus_penjumlahan_vektor_serial_openmp_dan_cuda_lengkap.md` (22 Slide — Studi Kasus Penjumlahan Vektor Serial, OpenMP, dan CUDA).
 
@@ -12,16 +12,18 @@ Dokumen ini menjadi panduan kerja (*blueprint*) untuk menyelesaikan dua paket tu
 
 ## 2. Strategi Lingkungan Eksekusi (Lokal vs Google Colab)
 
-Karena laptop lokal (**Intel Core i5-8250U 4C/8T, RAM 8 GB, NVIDIA MX130 2 GB**) belum memiliki toolchain `gcc`/`g++`, `mpicc`, dan `nvcc` (CUDA Toolkit) serta untuk menghindari instalasi berat (> 5–10 GB), digunakan strategi **Hybrid (Google Colab + Lokal)**:
+Karena laptop lokal (**Intel Core i5-8250U 4C/8T, RAM 7,88 GB, NVIDIA GeForce MX130 2 GB**) belum memiliki toolchain `gcc`/`g++`, `mpicc`, dan `nvcc` (CUDA Toolkit) serta untuk menghindari instalasi berat (> 5–10 GB), digunakan strategi **Hybrid (Google Colab + Lokal)**:
 
-| Komponen Tugas | Lingkungan Disarankan | Alasan |
+| Komponen Tugas | Lingkungan Eksekusi | Alasan |
 | :--- | :--- | :--- |
-| **HPC — Latihan 1 (Amdahl)** | Lokal (Python 3.12) / Colab | Perhitungan matematis sangat ringan (< 1 detik). |
-| **HPC — Latihan 2 (OpenMP C)** | **Google Colab** | `gcc -fopenmp` sudah tersedia di Linux Colab tanpa install lokal. |
-| **HPC — Latihan 3 (MPI C)** | **Google Colab** | OpenMPI (`mpicc`, `mpirun`) dapat diinstal/dijalankan cepat di Colab (`--allow-run-as-root --oversubscribe`). |
+| **HPC — Latihan 1 (Amdahl)** | Lokal (Python 3.12) & Colab | Perhitungan matematis ringan (< 1 detik), langsung dieksekusi lokal menghasilkan CSV & grafik. |
+| **HPC — Latihan 2 (OpenMP C)** | **Google Colab** | `gcc -fopenmp` tersedia bawaan di Linux Colab tanpa instalasi lokal. |
+| **HPC — Latihan 3 (MPI C)** | **Google Colab** | OpenMPI (`mpicc`, `mpirun`) diinstal cepat di Colab (`--allow-run-as-root --oversubscribe`). |
 | **HPC — Latihan 4 (CUDA C)** | **Google Colab (GPU T4)** | `nvcc` + GPU NVIDIA T4 (16 GB VRAM) siap pakai tanpa install CUDA Toolkit lokal. |
-| **HPC — Proyek Mini** | Lokal (Python `multiprocessing`) **atau** Colab | Laptop lokal (4 core / 8 thread) ideal untuk menguji skalabilitas 1, 2, 4, 8 worker pada Python `multiprocessing`. |
-| **StudyCase — Serial, OpenMP, CUDA** | **Google Colab (GPU T4)** | Wajib dijalankan pada **satu perangkat/mesin yang sama** agar perbandingan Serial vs OpenMP vs CUDA adil untuk $N = 1.000$ hingga $10.000.000$. |
+| **HPC — Proyek Mini (Monte Carlo $\pi$)** | **Lokal (Python 3.12 `multiprocessing`)** | Laptop lokal memiliki **4 core fisik / 8 logical thread**, jauh lebih ideal dibanding Colab Free (2 vCPU) untuk melihat skalabilitas 1, 2, 4, dan 8 worker. |
+| **StudyCase — Serial, OpenMP, CUDA** | **Google Colab (GPU T4)** | Wajib dijalankan pada **satu perangkat/mesin yang sama** agar perbandingan Serial vs OpenMP vs CUDA adil untuk $N = 8$ serta $N = 1.000$ hingga $10.000.000$. |
+
+> **Catatan Limitasi Colab Free (2 vCPU):** Runtime gratis Colab umumnya menyediakan 2 vCPU, sehingga pada pengujian OpenMP 4 atau 8 thread di Colab dapat terjadi *oversubscription* (performa stagnan/menurun). Hal ini tetap dicatat dan dipisahkan dalam eksperimen.
 
 ---
 
@@ -29,30 +31,29 @@ Karena laptop lokal (**Intel Core i5-8250U 4C/8T, RAM 8 GB, NVIDIA MX130 2 GB**)
 
 ```text
 Sains Kom/
-├── PRD.md                                  # Dokumen PRD ini
+├── PRD.md                                      # Dokumen PRD ini
 ├── HPC/
+│   ├── README.md                               # Panduan menjalankan Latihan 1–4 & Proyek Mini
 │   ├── latihan/
-│   │   ├── latihan1_amdahl.py              # Script perhitungan & tabel Amdahl (P = 0.7, 0.9, 0.95)
-│   │   ├── latihan2_openmp_reduction.c     # Loop penjumlahan array OpenMP reduction (1, 2, 4, 8 thread)
-│   │   ├── latihan3_mpi_hello.c            # MPI Hello World (1, 2, 4 proses)
-│   │   ├── latihan4_cuda_vector_add.cu     # Kernel vector addition + anotasi host/device/grid/block/thread
-│   │   └── HPC_Latihan_Colab.ipynb         # Notebook siap jalan di Google Colab untuk Latihan 1–4
-│   ├── proyek_mini/
-│   │   ├── proyek_mini_benchmark.py        # Implementasi Serial vs Paralel (multiprocessing) + validasi + grafik
-│   │   ├── results/                        # CSV hasil benchmark & grafik PNG (waktu, speedup, efisiensi)
-│   │   └── Laporan_Proyek_Mini.md          # Laporan 4–6 halaman (algoritma, kode, spek, hasil, analisis, kesimpulan)
-│   └── README.md                           # Panduan singkat menjalankan seluruh file di folder HPC
+│   │   ├── latihan1_amdahl.py                  # Script perhitungan Amdahl (P = 0.7, 0.9, 0.95; N = 1..16)
+│   │   ├── latihan2_openmp_reduction.c         # Penjumlahan array dinamis OpenMP reduction (1, 2, 4, 8 thread)
+│   │   ├── latihan3_mpi_hello.c                # MPI Hello World (1, 2, 4 proses)
+│   │   ├── latihan4_cuda_vector_add.cu         # Vector addition CUDA + anotasi host/device/grid/block/thread
+│   │   ├── HPC_Latihan_Colab.ipynb             # Notebook Colab (Latihan 1–4, auto-spek, CSV, grafik & catatan)
+│   │   └── results/                            # CSV & grafik PNG hasil Latihan (Amdahl terisi lokal)
+│   └── proyek_mini/
+│       ├── proyek_mini_monte_carlo.py          # Estimasi pi Monte Carlo (Serial vs multiprocessing)
+│       └── results/                            # CSV & grafik PNG waktu, speedup, efisiensi + ringkasan spek
 │
 └── StudyCase/
+    ├── README.md                               # Panduan menjalankan Studi Kasus di Google Colab
     ├── src/
-    │   ├── vector_add_serial.cpp           # Implementasi C++ Serial (alokasi dinamis, warm-up, validasi)
-    │   ├── vector_add_openmp.cpp           # Implementasi C++ OpenMP (alokasi dinamis, warm-up, validasi)
-    │   ├── vector_add_cuda.cu              # Implementasi CUDA (H2D, Kernel, D2H, Total, error checking, validasi)
-    │   └── benchmark_all.sh                # Script otomatisasi kompilasi & pengujian N = 1.000 s.d. 10.000.000
-    ├── StudyCase_VectorAdd_Colab.ipynb     # Notebook siap jalan di Google Colab (GPU T4) + generator grafik
-    ├── results/                            # CSV hasil eksperimen, grafik perbandingan, & folder screenshot
-    ├── Laporan_Studi_Kasus.md              # Laporan lengkap (tabel Slide 18, jawaban Slide 19/21/22, kesimpulan)
-    └── README.md                           # Panduan menjalankan eksperimen di Google Colab
+    │   ├── vector_add_serial.cpp               # Implementasi C++ Serial (alokasi dinamis, warm-up, validasi)
+    │   ├── vector_add_openmp.cpp               # Implementasi C++ OpenMP (alokasi dinamis, warm-up, validasi)
+    │   ├── vector_add_cuda.cu                  # Implementasi CUDA (Alloc, H2D, Kernel, D2H, Total, error check, validasi)
+    │   └── benchmark_all.sh                    # Script kompilasi (-O2) & benchmark N = 8, 1.000 s.d. 10.000.000
+    ├── StudyCase_VectorAdd_Colab.ipynb         # Notebook Colab GPU T4 + auto-capture spek + parser tabel & grafik
+    └── results/                                # Tempat CSV hasil eksperimen, grafik PNG, & screenshot eksekusi
 ```
 
 ---
@@ -62,66 +63,63 @@ Sains Kom/
 ### 4.1 Workflow 1: Folder `HPC/` (Pertemuan 14)
 
 #### A. Latihan Praktikum (Halaman 30)
-1. **Latihan 1 — Hukum Amdahl:**
+1. **Latihan 1 — Hukum Amdahl (`latihan1_amdahl.py`):**
    * Hitung Speedup $S(N)$ dan Efisiensi $E(N)$ untuk $P \in \{0{,}7;\; 0{,}9;\; 0{,}95\}$ pada $N \in \{1, 2, 4, 8, 16\}$, serta $S_{\max} = \frac{1}{1-P}$.
-   * Output: Tabel numerik + grafik kurva Speedup & Efisiensi.
-2. **Latihan 2 — OpenMP Reduction:**
-   * Implementasi penjumlahan array besar menggunakan `#pragma omp parallel for reduction(+:total)` dalam bahasa C.
-   * Uji pada `1, 2, 4, 8` thread; catat waktu eksekusi, speedup, efisiensi, dan validitas hasil terhadap versi serial.
-3. **Latihan 3 — MPI Hello World:**
+   * Output: Tabel terminal, ekspor `amdahl_results.csv`, dan grafik `amdahl_curves.png` (kurva Speedup & Efisiensi).
+2. **Latihan 2 — OpenMP Reduction (`latihan2_openmp_reduction.c`):**
+   * Implementasi **penjumlahan elemen array** besar (`double *arr`) menggunakan `#pragma omp parallel for reduction(+:total)` (sesuai soal Hal. 30, bukan deret harmonik).
+   * Memuat baseline serial untuk perbandingan, warm-up, pengulangan beberapa kali, uji `1, 2, 4, 8` thread, perhitungan Speedup & Efisiensi, serta validasi numerik terhadap hasil serial.
+3. **Latihan 3 — MPI Hello World (`latihan3_mpi_hello.c`):**
    * Implementasi `MPI_Init`, `MPI_Comm_rank`, `MPI_Comm_size`, `MPI_Finalize`.
-   * Jalankan dengan `1, 2, 4` proses; amati urutan output, nilai `rank`, dan ukuran communicator (`size`).
-4. **Latihan 4 — Identifikasi Komponen GPU (Vector Addition):**
-   * Dokumentasikan dan beri anotasi jelas pada kode `vector_add.cu` untuk: `host`, `device`, `kernel`, `grid`, `block`, dan `thread` beserta rumus indeks global `blockIdx.x * blockDim.x + threadIdx.x`.
-5. **Analisis Latihan (Hal. 30):**
-   * Bandingkan waktu, speedup, efisiensi, validitas hasil, dan jelaskan penyebab apabila versi paralel lebih lambat (overhead thread/proses, granularity terlalu kecil, memory bottleneck).
+   * Dijalankan pada `1, 2, 4` proses; menampilkan `rank`, `size`, dan nama host/node untuk pengamatan urutan output non-deterministik.
+4. **Latihan 4 — Identifikasi Komponen GPU (`latihan4_cuda_vector_add.cu`):**
+   * Anotasi lengkap di dalam kode untuk komponen: **Host**, **Device**, **Kernel**, **Grid**, **Block**, dan **Thread**, rumus `blockIdx.x * blockDim.x + threadIdx.x`, error checking CUDA, dan validasi hasil terhadap CPU.
+5. **Catatan Penjelasan Latihan:**
+   * Penjelasan singkat identifikasi komponen GPU & penyebab versi paralel dapat lebih lambat diletakkan di komentar kode dan sel Markdown di `HPC_Latihan_Colab.ipynb` (tanpa file laporan terpisah).
 
 #### B. Tugas Proyek Mini (Halaman 31)
-* **Masalah Numerik (rekomendasi default):** Estimasi $\pi$ dengan Metode **Monte Carlo** atau **Penjumlahan Array Besar / Komputasi Numerik Berat** (CPU-bound agar speedup terlihat jelas).
-* **Implementasi:** Baseline Serial + Paralel (`Python multiprocessing` dengan `ProcessPoolExecutor` dan guard `if __name__ == '__main__':`).
+* **Masalah Numerik Terpilih:** **Estimasi $\pi$ dengan Metode Monte Carlo** (dipilih karena murni *compute-bound*, minim komunikasi antar-proses, dan validasi terhadap $\pi$ jelas).
+* **Implementasi (`proyek_mini_monte_carlo.py`):**
+  * Baseline Serial (Python) + Paralel menggunakan `concurrent.futures.ProcessPoolExecutor` dengan guard `if __name__ == '__main__':` (wajib di Windows).
+  * Setiap worker menggunakan RNG independen ter-seed per chunk (`numpy` atau PRNG cepat berbasis blok vektor/integer agar pengukuran bersih dan deterministik).
 * **Skenario Uji:**
-  * Minimal 3 ukuran input (misal: `1.000.000`, `10.000.000`, `50.000.000` sampel).
+  * Minimal 3 ukuran input: `1.000.000`, `10.000.000`, dan `40.000.000` sampel titik.
   * Variasi worker: `1, 2, 4, 8` proses.
-  * Pengulangan beberapa kali (ambil median/rata-rata) + validasi hasil.
-* **Laporan 4–6 Halaman (`Laporan_Proyek_Mini.md`):**
-  * Memuat: (1) Deskripsi & Algoritma, (2) Potongan Kode Serial & Paralel, (3) Konfigurasi Perangkat, (4) Tabel & Grafik Waktu Eksekusi, Speedup, Efisiensi, (5) Analisis Overhead & Bottleneck, (6) Kesimpulan.
+  * Warm-up + pengulangan (mis. 3 kali, ambil median & rata-rata) + validasi nilai estimasi $\pi$.
+* **Luaran:**
+  * Data lengkap tersimpan ke `results/monte_carlo_results.csv` dan `results/system_info.txt`.
+  * Grafik PNG (`waktu_eksekusi.png`, `speedup_efisiensi.png`) otomatis dihasilkan.
 
 ---
 
 ### 4.2 Workflow 2: Folder `StudyCase/` (Penjumlahan Vektor)
 
 #### A. Implementasi & Metodologi Pengukuran (Slide 7, 9, 12, 13, 15, 16)
-* Operasi: $C[i] = A[i] + B[i]$ untuk $i = 0, \dots, N-1$.
-* **Alokasi Dinamis:** Menggunakan `std::vector` / `malloc` (bukan array statis stack) agar aman hingga $N = 10.000.000$.
+* Operasi: $C[i] = A[i] + B[i]$ untuk $i = 0, \dots, N-1$ dengan **tipe data `int`** (konsisten dengan contoh Slide 4, 7, 9, 12, 15; aturan toleransi float $\varepsilon = 10^{-5}$ tetap didokumentasikan di catatan notebook).
+* **Alokasi Dinamis:** Menggunakan `std::vector<int>` / `malloc` agar aman hingga $N = 10.000.000$.
+* **Kompilasi Setara:** Flag optimasi `-O2` pada `g++` (Serial & OpenMP) dan `nvcc` (CUDA), disertai makro `CUDA_CHECK(...)` pada setiap panggilan API CUDA.
 * **Pengukuran Adil:**
-  * Lakukan *warm-up* sebelum pengukuran inti.
-  * Ulangi pengukuran (misal 5 kali) lalu hitung rata-rata/median.
-  * **CUDA:** Ukur terpisah **Alokasi**, **H2D**, **Kernel** (menggunakan `cudaEvent_t`), **D2H**, dan **CUDA Total (end-to-end)**.
-* **Validasi:** Cek setiap elemen $C_{\text{parallel}}[i] == C_{\text{serial}}[i]$ (integer) atau $|C_{\text{serial}}[i] - C_{\text{parallel}}[i]| \le 10^{-5}$ (float) untuk setiap $N$ dan setiap pengulangan.
+  * Melakukan *warm-up* sebelum loop pengukuran.
+  * Mengulang pengukuran (default 5 kali) dan mencatat nilai median & rata-rata.
+  * **CUDA:** Mengukur terpisah **Alokasi GPU**, **H2D**, **Kernel** (menggunakan `cudaEvent_t`), **D2H**, dan **CUDA Total (end-to-end)**.
+* **Validasi:** Memverifikasi seluruh elemen `C[i] == A[i] + B[i]` (dan membandingkan terhadap referensi CPU) pada setiap $N$ dan setiap pengulangan, mencetak `HASIL VALID` / `HASIL TIDAK VALID`.
 
-#### B. Skenario Uji & Format Tabel Wajib (Slide 17 & 18)
-* 5 ukuran data: `1.000`, `10.000`, `100.000`, `1.000.000`, `10.000.000`.
-* Tabel wajib:
+#### B. Skenario Uji & Format Output (Slide 17, 18, 22)
+* Pengujian verifikasi contoh Slide 4 & 22: **$N = 8$** (`A = {10..80}`, `B = {1..8}`).
+* 5 ukuran data utama: **`1.000`**, **`10.000`**, **`100.000`**, **`1.000.000`**, dan **`10.000.000`**.
+* Format tabel utama yang diekspor notebook Colab:
   `| N | Serial (ms) | OpenMP (ms) | CUDA Kernel (ms) | CUDA Total (ms) |`
-  *(dilengkapi tabel tambahan: breakdown H2D/D2H, Speedup, Efisiensi, dan status Validasi).*
-
-#### C. Analisis & Pertanyaan Wajib (Slide 19, 21, 22)
-Laporan (`Laporan_Studi_Kasus.md`) wajib menjawab seluruh pertanyaan berikut berbasis data eksperimen:
-1. Mengapa Serial lebih sederhana dan cocok menjadi baseline?
-2. Bagaimana OpenMP membagi iterasi loop ke beberapa thread?
-3. Apa fungsi `blockIdx`, `blockDim`, dan `threadIdx` pada CUDA?
-4. Mengapa hasil ketiga metode harus divalidasi?
-5. Pada ukuran data berapa metode paralel mulai menguntungkan?
-6. Mengapa CUDA terkadang lebih lambat daripada Serial?
-7. Apakah CUDA selalu lebih cepat daripada OpenMP? (Buktikan dari data).
-8. **Pertanyaan Utama (Slide 21):** Metode mana yang paling efektif pada perangkat dan ukuran data yang diuji?
-9. **Diskusi (Slide 22):** Apa yang terjadi jika $N = 8$ dibandingkan dengan $N = 10.000.000$?
+  *(dilengkapi tabel breakdown Alloc/H2D/Kernel/D2H, Speedup, Efisiensi, dan status Validasi)*.
+* **Auto-Capture Spesifikasi Perangkat:** Notebook Colab otomatis mencatat CPU (`lscpu`), RAM (`free -h`), GPU & Driver (`nvidia-smi`), `nvcc --version`, `g++ --version`, dan OS (`uname -a`).
 
 ---
 
-## 5. Kriteria Keberhasilan (Acceptance Criteria)
-- [ ] Seluruh kode di `HPC/` dan `StudyCase/` bebas error kompilasi/sintaks dan menyertakan validasi hasil.
-- [ ] Tersedia notebook `.ipynb` siap unggah ke Google Colab untuk seluruh bagian C/OpenMP/MPI/CUDA sehingga tidak membebani laptop lokal.
-- [ ] Data eksperimen lokal (Amdahl & Proyek Mini) telah dijalankan, menghasilkan tabel & grafik PNG nyata.
-- [ ] Laporan untuk kedua folder terstruktur rapi sesuai seluruh poin yang diminta di kedua file MD (termasuk tempat screenshot eksekusi Colab & spesifikasi perangkat Colab/lokal).
-
+## 5. Alur Eksekusi & Kriteria Keberhasilan
+1. **Tahap 1 (Eksekusi Sekarang — Lokal):**
+   - [ ] Seluruh source code `HPC/` dan `StudyCase/` selesai dibuat dan divalidasi sintaksnya.
+   - [ ] `HPC/latihan/latihan1_amdahl.py` dijalankan lokal → `amdahl_results.csv` dan grafik PNG tersedia.
+   - [ ] `HPC/proyek_mini/proyek_mini_monte_carlo.py` dijalankan lokal → `monte_carlo_results.csv`, grafik PNG, dan info hardware lokal tersedia.
+   - [ ] Kedua notebook Colab (`.ipynb`) valid secara struktur JSON dan siap diunggah ke Google Colab (Runtime GPU T4).
+2. **Tahap 2 (Dijalankan User di Google Colab):**
+   - [ ] Menjalankan `HPC_Latihan_Colab.ipynb` untuk mendapatkan output aktual OpenMP, MPI, dan CUDA beserta screenshot/CSV/grafiknya.
+   - [ ] Menjalankan `StudyCase_VectorAdd_Colab.ipynb` dengan runtime **T4 GPU** untuk mendapatkan tabel eksperimen lengkap, grafik PNG, dan spesifikasi perangkat Colab.

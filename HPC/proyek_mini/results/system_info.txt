@@ -1,0 +1,5 @@
+OS            : Windows-11-10.0.26200-SP0
+Processor     : Intel64 Family 6 Model 142 Stepping 10, GenuineIntel
+Architecture  : AMD64
+Logical CPUs  : 8
+Python        : 3.12.10
